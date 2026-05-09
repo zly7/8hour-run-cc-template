@@ -1,0 +1,56 @@
+# Progress Log
+
+# 这是一份"半结构化"日志，用来在 session 之间传递状态。
+# initializer 第一次跑会把它填到下面这个状态。
+# 之后每个 coding agent session 必须读它、并在结束前追加。
+#
+# 强制 schema：四段必须存在，顺序固定，标题不允许改。
+# 段内格式见各段说明。
+
+## Current state
+Iteration: 0
+Last update: <not started>
+Phase: Initialization complete, ready for F1.1
+Last commit: <还未 commit>
+
+# Current state 段记录"现在到哪了"。每轮 Claude 必须更新这一段，覆盖（不是追加）。
+# 字段含义：
+#   Iteration   — runner 跑到第几轮（runner 会以脚本变量传入或从 git log 推断）
+#   Last update — 这次更新的本地时间
+#   Phase       — 自然语言描述目前在哪个阶段、下一个目标是哪个 feature ID
+#   Last commit — 上次 commit 的 hash + 一句话摘要
+
+## Completed features
+
+# Completed features 段是"已完成 feature 的轨迹"。每完成一个 feature，**追加一行**：
+# - F<id> · <一句话> · <commit hash> · 关键文件: <a.py, b.py, ...>
+#
+# 例：
+# - F1.1 · scaffold + pyproject + pytest config · a3c91f2 · 关键文件: pyproject.toml, app/__init__.py, tests/conftest.py
+
+(none yet)
+
+## Failed approaches
+
+# Failed approaches 段是这套架构最重要的一段。
+# 同一 feature 失败一次就要追加一条，不要等"3 次后再总结"——
+# 因为下一轮的 Claude 是个全新 session，它不知道你之前试过什么。
+#
+# 格式：
+# - F<id> · 试过 <approach 简述> · 失败因为 <错误信息或机制> · 假设 <下一步可能换的方向>
+#
+# 例：
+# - F2.3 · 试过把 JWT 放到 httpOnly cookie · 失败因为 e2e 测试 fixture 用 Authorization header 取 token，401 · 假设 改成 Authorization: Bearer 即可
+# - F2.3 · 试过手写 jwt encode/decode · 失败因为 算法默认 none，安全扫描 hook 报错 · 假设 换成 PyJWT 库
+
+(none yet — 但这一段是核心，每次失败都要写)
+
+## Open questions
+
+# Open questions 段记录"我现在没头绪、留给人工判断的事"。
+# 不要写"我做不出来"——而是写"这件事有 A/B 两种走法，我选 A 因为...，但如果 B 更对请回头改"。
+#
+# 例：
+# - F3.3 的搜索接口该返回分页 envelope `{items: [...], total: N}` 还是直接数组？我用了 envelope 因为 OpenAPI 更清晰，待人工确认。
+
+(none yet)

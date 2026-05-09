@@ -1,0 +1,93 @@
+{
+  "_comment_about_this_file": [
+    "这是 ~/.claude/settings.json 在长跑场景下的关键片段示例。",
+    "你可以把它整段拷进新项目的 .claude/settings.json（项目级），",
+    "或者把里面的 env / permissions / hooks 三段合并到 ~/.claude/settings.json（用户级）。",
+    "三种 Stop hook 实现互斥（每次只启用一种），见下方 hooks.Stop 注释。"
+  ],
+
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "70",
+    "CLAUDE_CODE_TASK_LIST_ID": "overnight-build-1"
+  },
+
+  "permissions": {
+    "_comment_mode": [
+      "bypassPermissions：长跑场景默认推荐——不打断、不弹审批。",
+      "下面 deny 列表在 bypass 模式下仍然硬生效（这是最重要的安全网）。",
+      "本地裸跑请确保 deny 写够；如果跑 claude --remote，云端有沙箱兜底，更安全。",
+      "其他可选值：default / acceptEdits / plan"
+    ],
+    "defaultMode": "bypassPermissions",
+    "allow": [
+      "Bash(bash init.sh)",
+      "Bash(./init.sh)",
+      "Bash(source .venv/bin/activate)",
+      "Bash(alembic upgrade head)",
+      "Bash(uvicorn *)",
+      "Bash(npm run *)",
+      "Bash(go test ./...)",
+      "Bash(go build ./...)",
+      "Edit(claude-progress.txt)",
+      "Write(claude-progress.txt)",
+      "Edit(feature-list.md)"
+    ],
+    "deny": [
+      "Edit(CLAUDE.md)",
+      "Write(CLAUDE.md)",
+      "Edit(.env)",
+      "Edit(secrets/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~)",
+      "Bash(rm -rf ~/*)",
+      "Bash(sudo *)",
+      "Bash(bash -c *)",
+      "Bash(sh -c *)",
+      "Bash(python -c *)",
+      "Bash(python3 -c *)",
+      "Bash(curl * | bash)",
+      "Bash(curl * | sh)",
+      "Bash(wget * | bash)",
+      "Bash(wget * | sh)"
+    ]
+  },
+
+  "hooks": {
+    "PostToolUse": [
+      {
+        "_comment": "语法层：每次 Edit 后跑一次轻量收集，发现语法错就立刻反馈。换成你的工具：tsc --noEmit / ruff / eslint / go vet。",
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f tests/conftest.py && python -m pytest --collect-only -q 2>&1 | tail -5 || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+
+    "Stop": [
+      {
+        "_comment": [
+          "回归层 + 意图层。三选一，按你的诉求和成本预算挑：",
+          "  A) verify-stop-command.sh   — 纯确定性，跑 pytest/jest，最便宜",
+          "  B) verify-stop-prompt.json  — Haiku 单轮裁判，抓 'unit 通过但语义跑偏'",
+          "  C) verify-stop-agent.json   — subagent 跑工具深度核查，最强也最贵",
+          "下面默认启用 A；要切换就把另外文件里的 hooks 数组拷过来覆盖。"
+        ],
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/verify-stop-command.sh",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}

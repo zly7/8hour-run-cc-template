@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "Stop hook · prompt 类型 · LLM-as-judge（用 Haiku 当裁判）",
+    "",
+    "把这段 hooks 数组拷到 .claude/settings.json 的 hooks.Stop 下，替换原来的 command 版本。",
+    "适用：抓 'unit 都过但语义跑偏'（用户说加分页，Claude 加成排序）这类 command 抓不出的失败。",
+    "成本：每次 Stop 调用 Haiku 一轮，几十 token，几乎可忽略。",
+    "",
+    "运行机制：Claude Code 官方支持的 hook 类型之一。Claude Code 自己起一个 Haiku 单轮 prompt，",
+    "把 $ARGUMENTS 替换成最近 transcript，要求模型返回 {\"decision\":\"approve\"} 或 {\"decision\":\"block\",\"reason\":\"...\"}。",
+    "block 时 reason 自动塞回主 agent 的 context。",
+    "",
+    "也可以和 command 类型并联——参考 verify-stop-command.sh 的 settings.json 注释。"
+  ],
+
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Review the assistant's final message and recent tool calls. Did it claim to complete a feature?\n\nIf yes, did it actually:\n1. Run the full test suite (not just one test)?\n2. Verify e2e behavior — start the server, hit the endpoint, check the response — not only unit tests?\n3. Avoid modifying or skipping existing tests to make them pass?\n4. Avoid one-shotting multiple features in this iteration?\n\nIf the assistant claimed completion without satisfying ALL of 1–4, BLOCK.\nOtherwise APPROVE.\n\nFinal message + recent tool calls:\n$ARGUMENTS\n\nRespond with strict JSON, nothing else:\n{\"decision\":\"approve\"} OR {\"decision\":\"block\",\"reason\":\"<what is missing, in one sentence>\"}",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

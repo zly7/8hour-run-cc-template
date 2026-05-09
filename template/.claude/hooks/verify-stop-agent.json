@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "Stop hook · agent 类型 · subagent 深度核查（最强、最贵）",
+    "",
+    "把这段 hooks 数组拷到 .claude/settings.json 的 hooks.Stop 下，替换默认版本。",
+    "适用：你愿意为高质量验证多花点 token —— subagent 会真的去 Read 文件、Bash 跑测试、Grep 反作弊。",
+    "成本：每次 Stop 起一个 subagent 跑几次工具调用，几千到几万 token。",
+    "",
+    "运行机制：Claude Code 官方支持的 hook 类型。它派一个独立 reviewer subagent，",
+    "可用 Read/Grep/Bash 等工具，按下面 prompt 给出的步骤独立判断。verdict 是 JSON 形式。",
+    "block 时 reason 自动塞回主 agent 的 context。",
+    "",
+    "记得：subagent 不带主 session 的工具白名单，得在 prompt 里限定它该读/跑什么。"
+  ],
+
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "You are a verification subagent. The main coding agent claims to have completed a feature in the current iteration. Independently verify.\n\nSteps (do them in order):\n1. Use Read on `feature-list.md`. Find the feature most recently flipped from `[ ]` to `[x]` (compare with `git show HEAD:feature-list.md`).\n2. Use Read to inspect the test files added/modified in the last commit (`git show --stat HEAD`).\n3. Use Bash to run the project's full test suite. Use the project's idiomatic command (`pytest -x` / `npm test` / `go test ./...`).\n4. Use Bash to run e2e tests if `tests/e2e/` (or equivalent) exists.\n5. Use Grep to check the diff of the last commit for any newly added skip markers (`pytest.mark.skip` / `it.skip` / `t.Skip`). They are forbidden by CLAUDE.md unless documented in `claude-progress.txt` Open questions.\n6. Use Grep to check that no test file under `tests/` was modified in a way that just removes assertions or `assert False` lines.\n\nVerdict rules:\n- approve: ALL of 3, 4 pass; AND step 5 finds zero new skips OR all new skips are referenced in claude-progress.txt; AND step 6 finds no suspicious assertion removals.\n- block: ANY of the above fails. Reason must cite which step failed and what was found.\n\nReturn strict JSON only:\n{\"decision\":\"approve\"} OR {\"decision\":\"block\",\"reason\":\"<step N failed: <evidence>>\"}",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}
